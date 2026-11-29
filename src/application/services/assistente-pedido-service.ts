@@ -14,7 +14,7 @@ export class AssistentePedidoService {
       throw new UnauthorizedException('Token sem identificação de usuário.');
     }
 
-    const resultado = await this.assistente.responder(request.messages);
+    const resultado = await this.assistente.responder(request.messages, request.image);
 
     return { reply: resultado.resposta, scope: resultado.escopo, complete: resultado.completo };
   }

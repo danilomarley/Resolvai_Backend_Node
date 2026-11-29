@@ -73,6 +73,7 @@ interface PedidoRow {
   updatedAt: Date | null;
   scope: unknown;
   cancellationReason: string | null;
+  receivedProposals: boolean;
   stage: EstagioPedido | null;
 }
 
@@ -138,6 +139,7 @@ export class PedidoQueries implements IPedidoQueries {
                 p.data_atualizacao as "updatedAt",
                 p.escopo as "scope",
                 p.motivo_cancelamento as "cancellationReason",
+                p.recebeu_proposta as "receivedProposals",
                 ${estagioColumn} as "stage"
            from public.pedidos p
           where p.id = $1 and p.id_cliente = $2;`,
@@ -263,6 +265,7 @@ function toPedido(row: PedidoRow, photos: FotoPedidoResponse[], proposals: Propo
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt?.toISOString(),
     scope: opcional(row.scope),
+    receivedProposals: row.receivedProposals,
     cancellationReason: opcional(row.cancellationReason),
     stage: opcional(row.stage),
     photos,

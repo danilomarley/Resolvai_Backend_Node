@@ -16,6 +16,8 @@ export const criarPropostaSchema = z.object({
   guaranteeType: z.enum(['Reexecução gratuita', 'Reparo sem custo', 'Manutenção sem custo', 'Reembolso do valor']),
   guaranteeConditions: optionalText(1000)
 }).strict();
+export const editarPropostaFornecedorSchema = criarPropostaSchema.omit({ requestId: true });
+export type EditarPropostaFornecedor = z.output<typeof editarPropostaFornecedorSchema>;
 export type CriarProposta = z.output<typeof criarPropostaSchema>;
 export const propostaEnviadaSchema = z.object({
   id: z.guid(), orderId: z.guid(), status: z.enum(statusPropostas),
@@ -29,6 +31,7 @@ export interface ArquivoPortfolio { conteudo: Buffer; contentType: string; name:
 export interface PropostaRegistro { proposal: PropostaEnviada; providerId: string; payloadHash: string | null; }
 export interface IPropostaFornecedorRepository {
   find(id: string): Promise<PropostaRegistro | null>;
+  update(orderId: string, id: string, providerId: string, data: EditarPropostaFornecedor): Promise<PropostaEnviada>;
   assertAvailable(orderId: string, providerId: string): Promise<void>;
   create(orderId: string, providerId: string, data: CriarProposta, hash: string, portfolio: PropostaEnviada['portfolio']): Promise<{ proposal: PropostaEnviada; created: boolean }>;
 }

@@ -1314,6 +1314,33 @@ describe('Integração com PostgreSQL', () => {
       expect((await chamar('GET', response.headers.location as string, provider)).json()).toEqual(response.json());
       expect((await chamar('GET', response.headers.location as string, otherProvider)).statusCode).toBe(404);
     });
+    it('edita e reenvia a mesma proposta, mantendo o portfólio, e bloqueia a edição do pedido mesmo após retirada', async () => {
+      const data = makeData();
+      const first = await send(data, [{ bytes: png, type: 'image/png', name: 'portfolio.png' }]);
+      expect(first.statusCode).toBe(201);
+      const detail = await chamar('GET', `/api/v1/fornecedores/me/oportunidades/${orderId}`, provider);
+      expect(detail.json().myProposalId).toBe(data.requestId);
+      const customerPatch = { categoria: 'Elétrica', descricao: 'Uma descrição atualizada do serviço.', localizacao: 'Fortaleza, CE' };
+      expect((await chamar('PATCH', `/api/v1/orders/${orderId}`, ids.cliente, customerPatch)).statusCode).toBe(409);
+      const { requestId, ...fields } = data;
+      const endpoint = first.headers.location as string;
+      await database.query("update propostas set status='visualizada' where id=$1", [requestId]);
+      const changes = { ...fields, valueCents: 210000, materials: 'Lâmpadas', guaranteePeriod: '180 dias' };
+      expect((await chamar('PATCH', endpoint, otherProvider, changes)).statusCode).toBe(404);
+      const edited = await chamar('PATCH', endpoint, provider, changes);
+      expect(edited.statusCode, edited.body).toBe(200);
+      expect(edited.json()).toMatchObject({ id: requestId, value: 2100, materials: 'Lâmpadas',
+        status: 'Sent', warranty: { period: '180 dias' }, portfolio: first.json().portfolio });
+      expect((await chamar('GET', endpoint, provider)).json()).toEqual(edited.json());
+      await database.query("update propostas set status='visualizada' where id=$1", [requestId]);
+      const repeated = await chamar('PATCH', endpoint, provider, changes);
+      expect(repeated.json()).toMatchObject({ id: requestId, value: 2100, status: 'Viewed' });
+      await database.query('delete from propostas where id=$1', [requestId]);
+      const order = await chamar('GET', `/api/v1/orders/${orderId}`, ids.cliente);
+      expect(order.json()).toMatchObject({ receivedProposals: true, proposals: [] });
+      expect((await chamar('PATCH', `/api/v1/orders/${orderId}`, ids.cliente, customerPatch)).statusCode).toBe(409);
+    });
+
     it('repetir uma tentativa preserva a mesma proposta sem duplicar registro ou upload', async () => {
       const data = makeData();
       const before = armazenamento.enviados.length;

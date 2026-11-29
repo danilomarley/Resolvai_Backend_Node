@@ -69,7 +69,7 @@ export interface IPedidoRepository {
  * notFound: o pedido não existe ou é de outro cliente. closed: já foi cancelado, concluído ou está em andamento.
  * proposalChosen: o cliente já aceitou uma proposta. Na conclusão, closed é qualquer pedido que não está em andamento.
  */
-export type ResultadoAlteracaoPedido = 'ok' | 'notFound' | 'closed' | 'proposalChosen';
+export type ResultadoAlteracaoPedido = 'ok' | 'notFound' | 'closed' | 'proposalChosen' | 'proposalReceived';
 
 export interface IOportunidadeQueries {
   list(providerId: string, query: ListarOportunidadesQuery): Promise<OportunidadesResponse>;
@@ -143,5 +143,5 @@ export interface RespostaAssistente {
  * Assistente de IA que conversa com o cliente para montar o escopo do pedido (#69).
  */
 export interface IAssistentePedido {
-  responder(mensagens: MensagemChat[]): Promise<RespostaAssistente>;
+  responder(mensagens: MensagemChat[], imagem?: import('./dtos/assistente.js').ImagemAssistente): Promise<RespostaAssistente>;
 }

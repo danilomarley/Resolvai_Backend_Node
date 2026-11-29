@@ -125,6 +125,8 @@ function recusarSeNaoAlterou(resultado: ResultadoAlteracaoPedido, id: string, ac
       throw new ConflictException(`Este pedido não pode mais ser ${acao}: ele já foi cancelado, concluído ou está em andamento.`);
     case 'proposalChosen':
       throw new ConflictException(`Este pedido não pode mais ser ${acao}: uma proposta já foi aceita.`);
+    case 'proposalReceived':
+      throw new ConflictException('Este pedido já recebeu propostas e não pode mais ser editado.');
     default:
   }
 }

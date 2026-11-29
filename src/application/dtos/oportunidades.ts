@@ -20,6 +20,7 @@ export const oportunidadeResumoSchema = z.object({
   location: z.string().optional(),
   urgency: z.string().optional(),
   createdAt: dataIso,
+  myProposalId: z.guid().optional(),
   proposalsCount: z.number().int().nonnegative()
 });
 export type OportunidadeResumo = z.infer<typeof oportunidadeResumoSchema>;

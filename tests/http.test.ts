@@ -100,6 +100,16 @@ describe('API HTTP', () => {
     });
   });
 
+  it('aceita foto no assistente autenticado e rejeita um arquivo incompatível com o tipo', async () => {
+    const url = '/api/v1/orders/assistant';
+    const messages = [{ role: 'user', content: 'Veja a foto do problema.' }];
+    const data = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]).toString('base64');
+    const headers = { authorization: 'Bearer ' + await token(clienteId) };
+    expect((await app.inject({ method: 'POST', url, payload: { messages } })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url, headers, payload: { messages, image: { mediaType: 'image/jpeg', data } } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'POST', url, headers, payload: { messages, image: { mediaType: 'image/png', data } } })).statusCode).toBe(200);
+  });
+
   afterAll(() => app.close());
 
   beforeEach(() => {

@@ -1,5 +1,6 @@
-import type { CriarProposta, IPropostaFornecedorRepository, PropostaEnviada, PropostaRegistro } from '../../application/dtos/propostas-fornecedor.js';
+import type { CriarProposta, EditarPropostaFornecedor, IPropostaFornecedorRepository, PropostaEnviada, PropostaRegistro } from '../../application/dtos/propostas-fornecedor.js';
 import { ConflictException, NotFoundException } from '../../application/errors.js';
+import { DomainException } from '../../domain/errors.js';
 import type { Database, Sql } from '../database.js';
 import { pedidoDisponivelParaProposta } from './proposta-elegibilidade.js';
 
@@ -28,6 +29,40 @@ export class PropostaFornecedorRepository implements IPropostaFornecedorReposito
     const [duplicate] = await this.database.query('select id from public.propostas where id_pedido=$1 and id_prestador=$2', [orderId, providerId]);
     if (duplicate) throw new ConflictException('Você já enviou uma proposta para este pedido. Edite a proposta existente.');
   }
+  async update(orderId: string, id: string, providerId: string, data: EditarPropostaFornecedor) {
+    return this.database.transaction(async sql => {
+      await sql.query('select id from public.pedidos where id=$1 for update', [orderId]);
+      const existing = await find(sql, id);
+      if (!existing || existing.providerId !== providerId || existing.proposal.orderId !== orderId) {
+        throw new NotFoundException('Proposta', id);
+      }
+      const [open] = await sql.query(`select 1 from public.pedidos p where p.id=$1 and p.status='aberto'
+        and not exists (select 1 from public.propostas where id_pedido=p.id and status='escolhida')`, [orderId]);
+      if (!open || !['Sent', 'Viewed'].includes(existing.proposal.status)) {
+        throw new ConflictException('Esta proposta já foi decidida ou o pedido foi encerrado.');
+      }
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+      if (data.startDate && data.startDate !== existing.proposal.startDate && data.startDate < today) {
+        throw new DomainException('A nova data de início não pode estar no passado.');
+      }
+      // A repetição do mesmo PATCH não volta a notificar o contratante se ele já leu esta versão.
+      const current = existing.proposal;
+      if (current.value === data.valueCents / 100 && current.deadline === data.deadline
+        && current.startDate === data.startDate && current.description === data.description
+        && current.materials === data.materials && current.warranty.period === data.guaranteePeriod
+        && current.warranty.type === data.guaranteeType && current.warranty.conditions === data.guaranteeConditions) {
+        return current;
+      }
+      const warranty = [data.guaranteePeriod, data.guaranteeType, data.guaranteeConditions].filter(Boolean).join(' · ');
+      await sql.query(`update public.propostas set valor=$2, prazo=$3, prazo_dias=$4, data_inicio=$5,
+        descricao=$6, materiais=$7, garantia=$8, garantia_prazo=$9, garantia_tipo=$10, garantia_condicoes=$11,
+        status='enviada', payload_hash=null where id=$1`,
+      [id, data.valueCents / 100, data.deadline, Number.parseInt(data.deadline, 10), data.startDate ?? null,
+        data.description, data.materials ?? null, warranty, data.guaranteePeriod, data.guaranteeType, data.guaranteeConditions ?? null]);
+      return (await find(sql, id))!.proposal;
+    });
+  }
+
   async create(orderId: string, providerId: string, data: CriarProposta, hash: string, portfolio: PropostaEnviada['portfolio']) {
     try {
       return await this.database.transaction(async sql => {

@@ -69,6 +69,7 @@ export function pedidosRoutes(
     });
 
     rotas.post('/api/v1/orders/assistant', {
+      bodyLimit: 3 * 1024 * 1024,
       schema: {
         tags: ['Pedidos'],
         summary: 'Chat com IA para montar o pedido (#69).',
@@ -141,7 +142,7 @@ export function pedidosRoutes(
         summary: 'Edita um pedido do usuário autenticado (Resolvai_Cliente#85).',
         description:
           'Recebe o formulário completo, com as mesmas validações da criação: o pedido passa a ter exatamente os campos e as fotos enviados. ' +
-          'Só é permitido enquanto o pedido está aberto e nenhuma proposta foi aceita (409 caso contrário). ' +
+          'Só é permitido enquanto o pedido está aberto e não recebeu propostas (409 caso contrário). ' +
           'Retorna 404 quando o pedido não existe ou pertence a outro usuário.',
         params: pedidoIdParamsSchema,
         body: editarPedidoRequestSchema,
