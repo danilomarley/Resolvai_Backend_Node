@@ -19,14 +19,16 @@ Pedidos do próprio usuário são excluídos.
 
 Parâmetros opcionais: `page` (padrão 1), `pageSize` (1–50, padrão 10), `search`
 (busca literal em título, categoria ou localização), `category` (código da
-especialidade) e `sort` (`recent` ou `proposals`). A ordenação por data utiliza
+especialidade), `excludeMine` (`true` oculta os pedidos em que o próprio fornecedor
+já enviou proposta; padrão `false`) e `sort` (`recent` ou `proposals`). A ordenação por data utiliza
 UUID como desempate. A ordenação por propostas coloca primeiro os pedidos com
 menos propostas. Filtros são aplicados antes da paginação.
 
 A resposta contém `items`, `page`, `pageSize`, `totalItems`, `totalPages` e
 `specialties` (códigos e nomes ativos do fornecedor, para montar os filtros).
 Cada item contém `id`, `title`, `category`, `specialtyCode`, `createdAt`,
-`proposalsCount`, `location` e `urgency` opcionais. Sem resultados, `items` é
+`proposalsCount`, `location`, `urgency` e `myProposalId` (proposta do próprio
+fornecedor no pedido) opcionais. Sem resultados, `items` é
 vazio e os totais são zero. Os contadores e a página usam o mesmo snapshot.
 
 A listagem obtém itens, contagem e especialidades em uma única instrução SQL.

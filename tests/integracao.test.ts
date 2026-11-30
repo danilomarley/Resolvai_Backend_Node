@@ -1225,6 +1225,25 @@ describe('Integração com PostgreSQL', () => {
       expect(sorted.items.at(-1).id).toBe(orderIds[0]);
     });
 
+    it('excludeMine oculta pedidos já respondidos pelo fornecedor antes da paginação e dos totais', async () => {
+      const all = (await chamar('GET', `${feed}${search}`, provider)).json();
+      expect(all.totalItems).toBe(4);
+      expect(all.items.find((item: { id: string }) => item.id === orderIds[0]).myProposalId).toEqual(expect.any(String));
+      for (const value of ['true', 'TRUE']) {
+        const mine = (await chamar('GET', `${feed}${search}&excludeMine=${value}`, provider)).json();
+        expect(mine.totalItems).toBe(3);
+        expect(mine.items.map((item: { id: string }) => item.id)).not.toContain(orderIds[0]);
+        expect(mine.items.every((item: { myProposalId?: string }) => item.myProposalId === undefined)).toBe(true);
+      }
+      const paged = (await chamar('GET', `${feed}${search}&excludeMine=true&pageSize=2&page=2`, provider)).json();
+      expect(paged).toMatchObject({ totalItems: 3, totalPages: 2 });
+      expect(paged.items).toHaveLength(1);
+      expect((await chamar('GET', `${feed}${search}&excludeMine=false`, provider)).json().totalItems).toBe(4);
+      // A proposta de outro fornecedor no mesmo pedido não o oculta.
+      expect((await chamar('GET', `${feed}${search}&excludeMine=true`, otherProvider)).json().items.map((item: { id: string }) => item.id)).toEqual([orderIds[4]]);
+      expect((await chamar('GET', `${feed}${search}&excludeMine=talvez`, provider)).statusCode).toBe(400);
+    });
+
     it('protege a listagem e usa as especialidades do sujeito do token', async () => {
       expect((await app.inject({ method: 'GET', url: feed })).statusCode).toBe(401);
       for (const id of [ids.cliente, ids.admin]) expect((await chamar('GET', feed, id)).statusCode).toBe(403);

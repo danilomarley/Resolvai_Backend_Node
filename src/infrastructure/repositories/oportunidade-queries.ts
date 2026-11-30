@@ -54,7 +54,8 @@ export class OportunidadeQueries implements IOportunidadeQueries {
     // without three SELECTs plus BEGIN/COMMIT over the remote database connection.
     // strpos remains a literal search, including '%' and '_'.
     const filter = `where ($2 = '' or o."specialtyCode" = $2)
-      and ($3 = '' or strpos(${normalize("concat_ws(' ', o.title, o.category, o.location)")}, ${normalize('$3::text')}) > 0)`;
+      and ($3 = '' or strpos(${normalize("concat_ws(' ', o.title, o.category, o.location)")}, ${normalize('$3::text')}) > 0)
+      and (not $6::boolean or o."myProposalId" is null)`;
     const order = query.sort === 'proposals' ? 'o."proposalsCount" asc, o."createdAt" desc, o.id desc' : 'o."createdAt" desc, o.id desc';
     type ListRow = Omit<OpportunityRow, 'id'> & {
       id: string | null; total: number; specialties: EspecialidadeResponse[];
@@ -72,7 +73,7 @@ export class OportunidadeQueries implements IOportunidadeQueries {
       from (select count(*) as total from filtered_orders) totals
       left join page_orders o on true
      order by ${order}`,
-    [providerId, query.category, query.search, query.pageSize, (query.page - 1) * query.pageSize]);
+    [providerId, query.category, query.search, query.pageSize, (query.page - 1) * query.pageSize, query.excludeMine === 'true']);
     // LEFT JOIN keeps totals/catalog even when the requested page contains no items.
     const items = rows.filter((row): row is ListRow & { id: string } => row.id !== null).map(summary);
     return { ...criarPagina(items, query.page, query.pageSize, rows[0]?.total ?? 0), specialties: rows[0]?.specialties ?? [] };
