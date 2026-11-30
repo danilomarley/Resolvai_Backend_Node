@@ -2,12 +2,15 @@ import { z } from 'zod';
 import { paginaResponseSchema } from './common.js';
 import { especialidadeResponseSchema } from './fornecedores.js';
 import { fotoPedidoResponseSchema, listarPedidosQuerySchema } from './pedidos.js';
+import { valorDaQuery } from './propostas.js';
 import { dataIso } from './validacao.js';
 
 export const listarOportunidadesQuerySchema = listarPedidosQuerySchema.pick({ page: true, pageSize: true }).extend({
   search: z.string().trim().max(200).default(''),
   category: z.string().trim().max(100).default(''),
-  sort: z.enum(['recent', 'proposals']).default('recent')
+  sort: z.enum(['recent', 'proposals']).default('recent'),
+  excludeMine: valorDaQuery('excludeMine', ['true', 'false']).optional()
+    .describe('true: oculta pedidos em que o próprio fornecedor já enviou proposta. Padrão: false.')
 }).strict();
 
 export type ListarOportunidadesQuery = z.output<typeof listarOportunidadesQuerySchema>;
