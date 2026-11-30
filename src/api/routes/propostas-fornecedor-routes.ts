@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { criarPropostaSchema, propostaEnviadaSchema, type ArquivoPortfolio } from '../../application/dtos/propostas-fornecedor.js';
+import { criarPropostaSchema, editarPropostaFornecedorSchema, propostaEnviadaSchema, type ArquivoPortfolio } from '../../application/dtos/propostas-fornecedor.js';
 import type { PropostaFornecedorService } from '../../application/services/proposta-fornecedor-service.js';
 import { DomainException } from '../../domain/errors.js';
 import { ForbiddenException, NotFoundException } from '../../application/errors.js';
@@ -18,6 +18,18 @@ export function propostasFornecedorRoutes(service: PropostaFornecedorService) {
         const proposalId = normalizarGuid(request.params.proposalId);
         if (!orderId || !proposalId) throw new NotFoundException('Proposta', request.params.proposalId);
         return reply.header('Cache-Control', 'no-store').send(await service.get(request.usuario, orderId, proposalId));
+      }
+    });
+    app.withTypeProvider<ZodTypeProvider>().patch('/api/v1/fornecedores/me/oportunidades/:id/propostas/:proposalId', {
+      schema: { tags: ['Propostas'], summary: 'Edita e reenvia a proposta existente, preservando suas fotos.',
+        params: z.object({ id: z.string(), proposalId: z.string() }), body: editarPropostaFornecedorSchema,
+        response: { 200: propostaEnviadaSchema } },
+      handler: async (request, reply) => {
+        const orderId = normalizarGuid(request.params.id);
+        const proposalId = normalizarGuid(request.params.proposalId);
+        if (!orderId || !proposalId) throw new NotFoundException('Proposta', request.params.proposalId);
+        limit.registrar(request.usuario.id!);
+        return reply.header('Cache-Control', 'no-store').send(await service.update(request.usuario, orderId, proposalId, request.body));
       }
     });
     app.withTypeProvider<ZodTypeProvider>().post('/api/v1/fornecedores/me/oportunidades/:id/propostas', {

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { CurrentUser, IArmazenamentoFotos } from '../contracts.js';
-import type { ArquivoPortfolio, CriarProposta, IPropostaFornecedorRepository, PropostaEnviada } from '../dtos/propostas-fornecedor.js';
+import type { ArquivoPortfolio, CriarProposta, EditarPropostaFornecedor, IPropostaFornecedorRepository, PropostaEnviada } from '../dtos/propostas-fornecedor.js';
 import { ConflictException, NotFoundException, ServicoIndisponivelException } from '../errors.js';
 import { DomainException } from '../../domain/errors.js';
 import type { FornecedorService } from './fornecedor-service.js';
@@ -14,6 +14,11 @@ export class PropostaFornecedorService {
     const result = await this.repository.find(id);
     if (!result || result.providerId !== profile.idUsuario || result.proposal.orderId !== orderId) throw new NotFoundException('Proposta', id);
     return result.proposal;
+  }
+
+  async update(current: CurrentUser, orderId: string, id: string, data: EditarPropostaFornecedor) {
+    const profile = await this.fornecedores.getCurrent(current);
+    return this.repository.update(orderId, id, profile.idUsuario, data);
   }
 
   async create(current: CurrentUser, orderId: string, data: CriarProposta, files: ArquivoPortfolio[]): Promise<PropostaEnviada> {
@@ -33,8 +38,7 @@ export class PropostaFornecedorService {
       return existing.proposal;
     }
     await this.repository.assertAvailable(orderId, profile.idUsuario);
-    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-    if (data.startDate && data.startDate < today) throw new DomainException('A data de início não pode estar no passado.');
+    conferirDataDeInicio(data.startDate);
     const attemptedPaths: string[] = [];
     const portfolio: PropostaEnviada['portfolio'] = [];
     let committed = false;
@@ -68,4 +72,9 @@ export class PropostaFornecedorService {
       if (cleanupAllowed && !committed && attemptedPaths.length) await this.storage.remover(attemptedPaths).catch(() => {});
     }
   }
+}
+
+function conferirDataDeInicio(date?: string) {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  if (date && date < today) throw new DomainException('A data de início não pode estar no passado.');
 }

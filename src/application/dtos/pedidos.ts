@@ -179,6 +179,7 @@ export const pedidoResponseSchema = z.object({
   createdAt: dataIso,
   updatedAt: dataIso.optional(),
   scope: z.unknown().optional().describe('Conteúdo completo de pedidos.escopo.'),
+  receivedProposals: z.boolean().optional().describe('Indica que o pedido já recebeu proposta, inclusive quando foi retirada.'),
   cancellationReason: z.string().optional().describe('Motivo informado pelo cliente ao cancelar o pedido, se houver.'),
   stage: z
     .enum(estagiosPedido)

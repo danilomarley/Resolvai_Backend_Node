@@ -31,6 +31,10 @@ export class PedidoRepository implements IPedidoRepository {
         return bloqueio;
       }
 
+      // O envio de proposta também trava o pedido antes de inserir.
+      const [proposta] = await sql.query('select 1 from public.pedidos where id = $1 and recebeu_proposta', [id]);
+      if (proposta) return 'proposalReceived';
+
       await sql.query(
         'update public.pedidos set escopo = cast($2 as jsonb), data_atualizacao = now() where id = $1;',
         [id, escopoJson]

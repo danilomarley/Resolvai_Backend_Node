@@ -20,6 +20,7 @@ function setup() {
   const data: CriarProposta = { requestId: randomUUID(), valueCents: 10000, deadline: '3 dias', description: 'Diagnóstico e reparo completo do circuito.', guaranteePeriod: '90 dias', guaranteeType: 'Reexecução gratuita', materials: undefined, guaranteeConditions: undefined };
   let stored: PropostaRegistro | null = null;
   const repository: IPropostaFornecedorRepository = {
+    update: vi.fn(),
     find: async () => stored,
     assertAvailable: async () => {},
     create: async (_order, _provider, _data, hash, portfolio) => {

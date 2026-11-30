@@ -19,6 +19,7 @@ const matchingOrders = `with specialties as (
          nullif(btrim(p.escopo->>'localizacao'), '') as location,
          nullif(btrim(p.escopo->>'urgencia'), '') as urgency,
          p.data_criacao as "createdAt", p.escopo,
+         (select mine.id from public.propostas mine where mine.id_pedido = p.id and mine.id_prestador = $1 order by mine.id limit 1) as "myProposalId",
          (select count(*) from public.propostas pr where pr.id_pedido = p.id) as "proposalsCount"
     from public.pedidos p
     join lateral (
@@ -41,7 +42,7 @@ function summary(row: OpportunityRow): OportunidadeResumo {
   return {
     id: row.id, title: row.title, category: row.category, specialtyCode: row.specialtyCode,
     location: row.location ?? undefined, urgency: row.urgency ?? undefined,
-    createdAt: row.createdAt.toISOString(), proposalsCount: row.proposalsCount
+    createdAt: row.createdAt.toISOString(), proposalsCount: row.proposalsCount, myProposalId: row.myProposalId ?? undefined
   };
 }
 
@@ -59,10 +60,10 @@ export class OportunidadeQueries implements IOportunidadeQueries {
       id: string | null; total: number; specialties: EspecialidadeResponse[];
     };
     const rows = await this.database.query<ListRow>(`${matchingOrders}, filtered_orders as materialized (
-      select o.id, o.title, o.category, o."specialtyCode", o.location, o.urgency, o."createdAt", o."proposalsCount"
+      select o.id, o.title, o.category, o."specialtyCode", o.location, o.urgency, o."createdAt", o."proposalsCount", o."myProposalId"
         from matching_orders o ${filter}
     ), page_orders as (
-      select o.id, o.title, o.category, o."specialtyCode", o.location, o.urgency, o."createdAt", o."proposalsCount"
+      select o.id, o.title, o.category, o."specialtyCode", o.location, o.urgency, o."createdAt", o."proposalsCount", o."myProposalId"
         from filtered_orders o order by ${order} limit $4 offset $5
     )
     select o.*, totals.total,
