@@ -25,6 +25,9 @@ const envSchema = z.object({
   ABACATEPAY_API_KEY: z.string().trim().optional(),
   ABACATEPAY_WEBHOOK_SECRET: z.string().trim().optional(),
   ABACATEPAY_API_URL: z.url().default('https://api.abacatepay.com/v2'),
+  // Opcional: com o token, o pagamento (Pix) usa o Mercado Pago; tem prioridade sobre a AbacatePay.
+  MERCADOPAGO_ACCESS_TOKEN: z.string().trim().optional(),
+  MERCADOPAGO_API_URL: z.url().default('https://api.mercadopago.com'),
   CORS_ALLOWED_ORIGINS: z
     .string()
     .default('')
@@ -68,6 +71,11 @@ export interface AppConfig {
     webhookSecret?: string;
     baseUrl: string;
   };
+  /** Ausente quando MERCADOPAGO_ACCESS_TOKEN nao foi configurado. */
+  mercadopago?: {
+    accessToken: string;
+    baseUrl: string;
+  };
   corsAllowedOrigins: string[];
 }
 
@@ -105,6 +113,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     claude: e.ANTHROPIC_API_KEY ? { apiKey: e.ANTHROPIC_API_KEY, model: e.ANTHROPIC_MODEL } : undefined,
     abacatepay: e.ABACATEPAY_API_KEY
       ? { apiKey: e.ABACATEPAY_API_KEY, webhookSecret: e.ABACATEPAY_WEBHOOK_SECRET || undefined, baseUrl: e.ABACATEPAY_API_URL.replace(/\/+$/, '') }
+      : undefined,
+    mercadopago: e.MERCADOPAGO_ACCESS_TOKEN
+      ? { accessToken: e.MERCADOPAGO_ACCESS_TOKEN, baseUrl: e.MERCADOPAGO_API_URL.replace(/\/+$/, '') }
       : undefined,
     corsAllowedOrigins: e.CORS_ALLOWED_ORIGINS
   };

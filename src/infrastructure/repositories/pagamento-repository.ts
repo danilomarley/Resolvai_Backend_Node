@@ -30,9 +30,11 @@ export class PagamentoRepository implements IPagamentoRepository {
       `select c.id_pedido as "orderId",
               c.id as "contractId",
               c.status as "contractStatus",
-              c.valor as "value"
+              c.valor as "value",
+              u.email::text as "customerEmail"
          from public.contratos c
          join public.pedidos p on p.id = c.id_pedido
+         join public.users u on u.id = p.id_cliente
         where c.id_pedido = $1 and p.id_cliente = $2;`,
       [orderId, customerId]
     );
