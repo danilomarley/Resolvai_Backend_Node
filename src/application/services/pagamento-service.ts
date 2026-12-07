@@ -19,6 +19,8 @@ export interface NovaCobrancaPix {
   descricao: string;
   idExterno: string;
   expiraEmSegundos: number;
+  /** E-mail de quem paga; o Mercado Pago exige. */
+  emailPagador?: string;
   metadata: Record<string, string>;
 }
 
@@ -34,7 +36,7 @@ export interface ConsultaCobranca {
   status: string;
 }
 
-/** Gateway de pagamento (AbacatePay). Implementado em infrastructure/pagamento. */
+/** Gateway de pagamento (Mercado Pago ou AbacatePay). Implementado em infrastructure/pagamento. */
 export interface IGatewayPagamento {
   /** true quando a chave é de teste (abc_dev_). */
   readonly ambienteTeste: boolean;
@@ -49,6 +51,7 @@ export interface ContratoParaCobranca {
   contractId: string;
   contractStatus: 'pendente' | 'assinado';
   value: number;
+  customerEmail?: string;
 }
 
 export interface PagamentoRow {
@@ -142,6 +145,7 @@ export class PagamentoService {
       descricao: `ResolvAI pedido ${orderId.slice(0, 8).toUpperCase()}`,
       idExterno: id,
       expiraEmSegundos: validadePixSegundos,
+      emailPagador: contrato.customerEmail,
       metadata: { pagamentoId: id, pedidoId: orderId }
     });
     await this.repository.inserir({

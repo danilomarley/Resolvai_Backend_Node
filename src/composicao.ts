@@ -10,9 +10,10 @@ import { PedidoService } from './application/services/pedido-service.js';
 import { PropostaService } from './application/services/proposta-service.js';
 import { ContratoService } from './application/services/contrato-service.js';
 import { ContratoRepository } from './infrastructure/repositories/contrato-repository.js';
-import { PagamentoService } from './application/services/pagamento-service.js';
+import { PagamentoService, type IGatewayPagamento } from './application/services/pagamento-service.js';
 import { PagamentoRepository } from './infrastructure/repositories/pagamento-repository.js';
 import { AbacatePayClient } from './infrastructure/pagamento/abacatepay-client.js';
+import { MercadoPagoClient } from './infrastructure/pagamento/mercadopago-client.js';
 import { PrestadorService } from './application/services/prestador-service.js';
 import { PropostaPrestadorService } from './application/services/proposta-prestador-service.js';
 import { UserService } from './application/services/user-service.js';
@@ -34,6 +35,15 @@ import { PropostaFornecedorService } from './application/services/proposta-forne
 import { PropostaFornecedorRepository } from './infrastructure/repositories/proposta-fornecedor-repository.js';
 import { AvaliacaoService } from './application/services/avaliacao-service.js';
 import { AvaliacaoRepository } from './infrastructure/repositories/avaliacao-repository.js';
+
+/** Gateway de pagamento da configuração: Mercado Pago quando há token, senão AbacatePay, senão nenhum (503). */
+export function escolherGatewayPagamento(config: AppConfig): IGatewayPagamento | undefined {
+  if (config.mercadopago) {
+    return new MercadoPagoClient({ accessToken: config.mercadopago.accessToken, baseUrl: config.mercadopago.baseUrl });
+  }
+
+  return config.abacatepay ? new AbacatePayClient({ apiKey: config.abacatepay.apiKey, baseUrl: config.abacatepay.baseUrl }) : undefined;
+}
 
 /**
  * Raiz de composição: liga serviços, repositórios e clientes externos
@@ -61,7 +71,7 @@ export function criarDependencias(config: AppConfig, database: Database = create
     contratoService: new ContratoService(new ContratoRepository(database)),
     pagamentoService: new PagamentoService(
       new PagamentoRepository(database),
-      config.abacatepay ? new AbacatePayClient({ apiKey: config.abacatepay.apiKey, baseUrl: config.abacatepay.baseUrl }) : undefined,
+      escolherGatewayPagamento(config),
       config.abacatepay?.webhookSecret
     ),
     prestadorService: new PrestadorService(new PrestadorRepository(database), userRepository, fornecedores),
