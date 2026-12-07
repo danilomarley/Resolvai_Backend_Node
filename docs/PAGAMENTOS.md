@@ -1,4 +1,6 @@
-# Pagamento por Pix (AbacatePay)
+# Pagamento por Pix (Mercado Pago ou AbacatePay)
+
+> **Gateway.** Com `MERCADOPAGO_ACCESS_TOKEN` configurado, o Pix é cobrado pelo **Mercado Pago**; sem ele, a API usa a AbacatePay (se houver `ABACATEPAY_API_KEY`) ou responde 503. O fluxo, as rotas e a resposta são os mesmos nos dois. Veja a seção "Mercado Pago" no fim.
 
 Resolvai_Cliente#96 e #97. Depois que as duas partes assinam o contrato ([CONTRATOS.md](CONTRATOS.md)), o contratante paga por Pix. A cobrança é criada na AbacatePay v2 (Pix transparente) e, quando confirmada, o pedido passa a **InProgress**.
 
@@ -72,6 +74,19 @@ A chave precisa das permissões `TRANSPARENT:CREATE` e `TRANSPARENT:READ`. As ch
 2. `POST /api/v1/orders/{id}/payment` gera o Pix.
 3. `POST /api/v1/orders/{id}/payment/simulate` paga o Pix de teste (usa o endpoint de simulação da AbacatePay).
 4. `GET /api/v1/orders/{id}/payment` mostra `Paid` e o pedido fica `InProgress`.
+
+## Mercado Pago
+
+Cliente em `src/infrastructure/pagamento/mercadopago-client.ts`, sobre a API de pagamentos (`POST /v1/payments`, `GET /v1/payments/{id}`).
+
+- **Conta**: pessoa física serve, sem CNPJ. Crie uma aplicação em *Suas integrações* (mercadopago.com.br/developers) e copie o **Access Token** para `MERCADOPAGO_ACCESS_TOKEN`. Só em variável de ambiente, nunca no repositório.
+- **Cobrança**: valor em reais, `payment_method_id: pix`, e-mail do contratante como pagador (lido de `users`), `external_reference` e `X-Idempotency-Key` com o id interno do pagamento. A validade é de 30 minutos.
+- **Confirmação**: só por **consulta de status** (`GET /orders/{id}/payment` consulta o Mercado Pago enquanto estiver pendente; a tela faz isso a cada 5 s). Não há webhook do Mercado Pago, então não é preciso URL pública nem segredo.
+- **Status**: `approved` → pago; `cancelled` com `status_detail: expired` → expirado; outros `cancelled` → cancelado; o resto continua pendente.
+- **Sem simulação**: `POST .../payment/simulate` responde 409 (`testMode` é sempre `false`). Para testar, pague de verdade um Pix de poucos centavos; o contrato exige no mínimo R$ 1,00.
+- Erros do provedor (token inválido, fora do ar) viram 503, sem repassar o texto.
+
+Não foi possível confirmar na documentação oficial se o ambiente de teste aprova Pix; por isso o teste de ponta a ponta usa um Pix real de valor baixo.
 
 ## Banco
 
